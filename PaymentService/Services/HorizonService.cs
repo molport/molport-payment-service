@@ -12,7 +12,10 @@ namespace PaymentService.Services;
 public class HorizonService
 {
     private const string PaymentOrderTemplateUrl = "/rest/TDdmInMu/template/10";
-    private const string CustomerTemplateUrl = "/rest/TDdmCustomer/template/190";
+    // New customer (debtor) - company-specific: SIA 190 "Debitors", INC 2 "Klients"
+    // (template 2 in SIA is "Kreditors", a supplier - never use it there)
+    private const string CustomerTemplateSia = "/rest/TDdmCustomer/template/190";
+    private const string CustomerTemplateInc = "/rest/TDdmCustomer/template/2";
 
     // Receiver accounts in Horizon
     private const string ReceiverStripeUsd = "/rest/TDdmSaviRek/1296";
@@ -142,9 +145,10 @@ public class HorizonService
             return null;
         }
 
-        var templateXml = await GetTemplateCachedAsync(client, CustomerTemplateUrl);
+        var customerTemplateUrl = client.AccountName == "INC" ? CustomerTemplateInc : CustomerTemplateSia;
+        var templateXml = await GetTemplateCachedAsync(client, customerTemplateUrl);
         var customerXml = BuildCustomerXml(templateXml, billingOrg, countryRestId);
-        restId = await client.SaveAsync(CustomerTemplateUrl, customerXml);
+        restId = await client.SaveAsync(customerTemplateUrl, customerXml);
         _logger.LogInformation(
             "Horizon [{Account}]: created customer {HorizonId} for billing code {Code}",
             client.AccountName, restId, code);
