@@ -38,7 +38,9 @@ public class StripeWorker : BackgroundService
             {
                 await RunCycleAsync();
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // a timeout is a TaskCanceledException too: only a real shutdown may end the loop (an unhandled
+            // exception stops the whole service - BackgroundServiceExceptionBehavior.StopHost)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "StripeWorker cycle failed");
             }
@@ -66,7 +68,7 @@ public class StripeWorker : BackgroundService
                 allTransactions.AddRange(await client.GetSucceededChargesSinceAsync(since));
                 sources.Add(source);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) // incl. a timeout: the other account still runs
             {
                 _logger.LogError(ex, "Stripe [{Account}]: fetch failed — sync state not advanced, will retry next cycle",
                     accountName);

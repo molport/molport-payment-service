@@ -55,7 +55,9 @@ public class PaymentReviewRetryWorker : BackgroundService
             {
                 await RunRetryPassAsync();
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // a timeout is a TaskCanceledException too: only a real shutdown may end the loop (an unhandled
+            // exception stops the whole service - BackgroundServiceExceptionBehavior.StopHost)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "PaymentReviewRetryWorker pass failed");
             }
